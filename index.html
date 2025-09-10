@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Excation Encrypt</title>
+<style>
+body {
+  font-family: 'Courier New', monospace;
+  background:#0a0a0a;
+  color:#ff2a2a;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+  margin:0;
+}
+.container {
+  background:#1a1a1a;
+  padding:25px;
+  border-radius:12px;
+  box-shadow:0 0 20px #ff0000;
+  width:520px;
+  text-align:center;
+  border:2px solid #ff0000;
+  position:relative;
+}
+#loginBox{display:block;}
+#app{display:none;}
+input,button{
+  margin:10px 0;
+  padding:10px;
+  width:90%;
+  border-radius:8px;
+  border:1px solid #ff2a2a;
+  background:#1a1a1a;
+  color:#ff2a2a;
+  font-weight:bold;
+}
+input:focus{outline:none; box-shadow:0 0 15px #ff0000;}
+button{cursor:pointer; transition:0.3s; font-weight:bold; text-transform:uppercase; animation:laserPulse 1.2s infinite alternate;}
+@keyframes laserPulse{
+  0%{ box-shadow:0 0 5px #ff0000,0 0 15px #ff0000; }
+  50%{ box-shadow:0 0 10px #ff4d4d,0 0 25px #ff4d4d; }
+  100%{ box-shadow:0 0 20px #ffff4d,0 0 35px #ff4d4d; }
+}
+.encrypt{ background:#000; color:#fff; border:2px solid #ff0000; }
+.decrypt{ background:#fff; color:#000; border:2px solid #ff0000; }
+.logout{ background:#ff0000; color:#fff; border:2px solid #ff0000; }
+.download{ background:#00ff00; color:#000; border:2px solid #00ff00; }
+
+#dropzone{
+  border:2px dashed #ff2a2a;
+  border-radius:10px;
+  padding:40px;
+  margin:15px 0;
+  color:#ff2a2a;
+  cursor:pointer;
+  box-shadow:0 0 10px #ff2a2a;
+  transition:0.3s;
+  position:relative;
+  overflow:hidden;
+}
+#dropzone::after{
+  content:"";
+  position:absolute;
+  top:-100%; left:0;
+  width:100%; height:100%;
+  background:linear-gradient(0deg,transparent,#ff0000,transparent);
+  animation:scan 2s linear infinite;
+}
+@keyframes scan{
+  0%{ top:-100%; }
+  100%{ top:100%; }
+}
+#dropzone.dragover{ border-color:#ff0000; background:#330000; box-shadow:0 0 20px #ff0000; color:#ff0000; }
+
+#preview{
+  margin-top:20px;
+  padding:15px;
+  background:#330000;
+  border:1px solid #ff0000;
+  border-radius:10px;
+  text-align:left;
+  max-height:300px;
+  overflow-y:auto;
+  white-space: pre-wrap;
+  font-family:'Courier New', monospace;
+  box-shadow:0 0 15px #ff0000 inset;
+  position:relative;
+}
+#preview::after{
+  content:"";
+  position:absolute;
+  top:-100%; left:0;
+  width:100%; height:2px;
+  background:linear-gradient(0deg,transparent,#ff2a2a,transparent);
+  animation:scan 1.5s linear infinite;
+}
+
+#notification{
+  position:fixed; top:20px; right:20px;
+  background:#ff0000; color:#fff;
+  padding:15px 20px; border-radius:8px;
+  box-shadow:0 0 20px #ff0000;
+  font-weight:bold; z-index:9999;
+  opacity:0; pointer-events:none;
+  transition:opacity 0.5s, transform 0.3s;
+}
+#notification.show{ opacity:1; transform:translateY(0);}
+#notification.success{ background:#00ff00; color:#000; box-shadow:0 0 20px #00ff00; }
+
+#confirmModal{
+  display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.85); z-index:10000;
+  display:flex; align-items:center; justify-content:center;
+}
+#confirmContent{
+  background:#1a1a1a; border:2px solid #ff0000; padding:25px; border-radius:12px;
+  text-align:center; box-shadow:0 0 20px #ff0000; width:400px;
+}
+#confirmContent p{ margin-bottom:20px; color:#ff2a2a; font-weight:bold; font-size:18px; }
+#confirmContent button{ margin:5px; padding:10px 20px; font-weight:bold; border-radius:8px; border:2px solid #ff0000; animation:laserPulse 1.2s infinite alternate; }
+#confirmYes{ background:#00ff00; color:#000; box-shadow:0 0 15px #00ff00; }
+#confirmCancel{ background:#ff0000; color:#fff; box-shadow:0 0 15px #ff0000; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="loginBox">
+    <h2>Login - Laser Futuristik</h2>
+    <input type="text" id="loginUser" placeholder="Username">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button onclick="login()">Login</button>
+  </div>
+
+  <div id="app">
+    <h2>Excation Encrypt</h2>
+    <div id="dropzone">CLICK DI SINI & AMBIL FILE MU<br></div>
+    <input type="file" id="fileInput" style="display:none;">
+    <input type="password" id="password" placeholder="Masukkan password">
+    <button class="encrypt" onclick="handleEncrypt()">Encrypt</button>
+    <button class="decrypt" onclick="handleDecrypt()">Decrypt</button>
+    <button class="download" onclick="showDownloadConfirm()">Download File</button>
+    <div id="preview"></div>
+    <button class="logout" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<div id="notification"></div>
+
+<div id="confirmModal">
+  <div id="confirmContent">
+    <p>Apakah Anda ingin mendownload file yang sudah dienkripsi?</p>
+    <button id="confirmYes">Yes</button>
+    <button id="confirmCancel">Cancel</button>
+  </div>
+</div>
+
+<script>
+const enc=new TextEncoder();
+const dec=new TextDecoder();
+let selectedFile=null;
+let encryptedDataMemory=null;
+
+// LOGIN
+function login(){
+  const user=document.getElementById("loginUser").value;
+  const pass=document.getElementById("loginPass").value;
+  if(user==="Excation" && pass==="1122"){
+    document.getElementById("loginBox").style.display="none";
+    document.getElementById("app").style.display="block";
+    showNotification("Login berhasil!","success");
+  } else { showNotification("Username atau password salah!"); }
+}
+
+// LOGOUT
+function logout(){
+  selectedFile=null; encryptedDataMemory=null;
+  document.getElementById("preview").textContent="";
+  document.getElementById("password").value="";
+  document.getElementById("fileInput").value="";
+  document.getElementById("dropzone").textContent="Tarik & lepaskan file di sini\natau klik untuk memilih";
+  document.getElementById("loginBox").style.display="block";
+  document.getElementById("app").style.display="none";
+  showNotification("Logout berhasil.","success");
+}
+
+// NOTIFIKASI
+function showNotification(msg,type="error"){
+  const notif=document.getElementById("notification");
+  notif.textContent=msg;
+  notif.className=""; notif.classList.add("show");
+  if(type==="success") notif.classList.add("success");
+  setTimeout(()=>notif.classList.remove("show"),2500);
+}
+
+// DRAG & DROP FILE
+const dropzone=document.getElementById("dropzone");
+const fileInput=document.getElementById("fileInput");
+dropzone.addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",e=>{
+  if(e.target.files.length){
+    selectedFile=e.target.files[0];
+    dropzone.textContent=`Dipilih: ${selectedFile.name}`;
+    showNotification("File dipilih: "+selectedFile.name,"success");
+  }
+});
+dropzone.addEventListener("dragover",e=>{e.preventDefault(); dropzone.classList.add("dragover");});
+dropzone.addEventListener("dragleave",e=>{dropzone.classList.remove("dragover");});
+dropzone.addEventListener("drop",e=>{
+  e.preventDefault(); dropzone.classList.remove("dragover");
+  if(e.dataTransfer.files.length){
+    selectedFile=e.dataTransfer.files[0];
+    dropzone.textContent=`Dipilih: ${selectedFile.name}`;
+    showNotification("File dipilih: "+selectedFile.name,"success");
+  }
+});
+
+// ENCRYPT / DECRYPT
+async function getKey(password,salt){
+  const keyMaterial=await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,salt,iterations:100000,hash:"SHA-256"},keyMaterial,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+function wrapJson(jsonText){ const utf8=new TextEncoder().encode(jsonText); let binary=''; for(let i=0;i<utf8.byteLength;i++){ binary+=String.fromCharCode(utf8[i]); } return btoa(binary); }
+function unwrapJson(base64Text){ const binary=atob(base64Text); const bytes=new Uint8Array(binary.length); for(let i=0;i<binary.length;i++){ bytes[i]=binary.charCodeAt(i); } return new TextDecoder().decode(bytes); }
+
+async function handleEncrypt(){
+  if(!selectedFile){ showNotification("Pilih file dulu!"); return; }
+  const password=document.getElementById("password").value;
+  if(!password){ showNotification("Masukkan password!"); return; }
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    const text=e.target.result; const wrapped=wrapJson(text);
+    const salt=crypto.getRandomValues(new Uint8Array(16));
+    const key=await getKey(password,salt);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(wrapped));
+    encryptedDataMemory=new Uint8Array([...salt,...iv,...new Uint8Array(encrypted)]);
+    showNotification("File berhasil dienkripsi!","success");
+    document.getElementById("preview").textContent="File terenkripsi siap diunduh.";
+  };
+  reader.readAsText(selectedFile);
+}
+
+async function handleDecrypt(){
+  if(!selectedFile){ showNotification("Pilih file dulu!"); return; }
+  const password=document.getElementById("password").value;
+  if(!password){ showNotification("Masukkan password!"); return; }
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    const data=new Uint8Array(e.target.result);
+    const salt=data.slice(0,16); const iv=data.slice(16,28); const ciphertext=data.slice(28);
+    try{
+      const key=await getKey(password,salt);
+      const decrypted=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext);
+      const wrapped=dec.decode(decrypted);
+      const text=unwrapJson(wrapped);
+      document.getElementById("preview").textContent=text;
+      showNotification("File berhasil didekripsi!","success");
+    }catch(err){ showNotification("Password salah atau file rusak!"); document.getElementById("preview").textContent=""; }
+  };
+  reader.readAsArrayBuffer(selectedFile);
+}
+
+// MODAL DOWNLOAD
+const confirmModal=document.getElementById("confirmModal");
+const confirmYes=document.getElementById("confirmYes");
+const confirmCancel=document.getElementById("confirmCancel");
+
+function showDownloadConfirm(){
+  if(!encryptedDataMemory){ showNotification("Belum ada file terenkripsi!"); return; }
+  confirmModal.style.display="flex";
+}
+
+confirmYes.addEventListener("click",()=>{
+  const blob=new Blob([encryptedDataMemory],{type:"application/octet-stream"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=selectedFile.name+".enc";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  confirmModal.style.display="none"; showNotification("File terenkripsi berhasil diunduh!","success");
+});
+confirmCancel.addEventListener("click",()=>{
+  confirmModal.style.display="none"; showNotification("Download dibatalkan.","error");
+});
+</script>
+</body>
+</html>
